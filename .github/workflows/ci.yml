@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-template:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Ensure PyYAML is available
+        run: python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
+
+      - name: Lint Helm chart
+        run: helm lint --strict charts/autotouch-cli
+
+      - name: Render default CronJob manifests
+        run: |
+          helm template test charts/autotouch-cli | tee /tmp/default.yaml
+          python3 -c "import yaml; docs = [d for d in yaml.safe_load_all(open('/tmp/default.yaml')) if d]; kinds = [d['kind'] for d in docs]; assert 'CronJob' in kinds and 'ServiceAccount' in kinds and 'Secret' not in kinds, kinds"
+
+      - name: Render CronJob with existingSecret
+        run: |
+          helm template test charts/autotouch-cli \
+            --set auth.existingSecret=autotouch-api-key \
+            --set cronjob.timeZone=America/New_York | tee /tmp/existing-secret.yaml
+          python3 -c "import yaml; docs = [d for d in yaml.safe_load_all(open('/tmp/existing-secret.yaml')) if d]; kinds = [d['kind'] for d in docs]; assert 'CronJob' in kinds and 'Secret' not in kinds, kinds; cj = [d for d in docs if d['kind'] == 'CronJob'][0]; envs = cj['spec']['jobTemplate']['spec']['template']['spec']['containers'][0]['env']; key_env = [e for e in envs if e['name'] == 'AUTOTOUCH_API_KEY'][0]; assert key_env['valueFrom']['secretKeyRef']['name'] == 'autotouch-api-key'"
+
+      - name: Render CronJob with chart-managed Secret
+        run: |
+          helm template test charts/autotouch-cli \
+            --set auth.apiKey=stk_placeholder_example | tee /tmp/managed-secret.yaml
+          python3 -c "import yaml; docs = [d for d in yaml.safe_load_all(open('/tmp/managed-secret.yaml')) if d]; kinds = [d['kind'] for d in docs]; assert 'CronJob' in kinds and 'Secret' in kinds, kinds"
+
+      - name: Render one-off Job mode
+        run: |
+          helm template test charts/autotouch-cli \
+            --set mode=job \
+            --set auth.existingSecret=autotouch-api-key \
+            --set 'cli.args={leads,query,--limit,50,--output,json}' | tee /tmp/job.yaml
+          python3 -c "import yaml; docs = [d for d in yaml.safe_load_all(open('/tmp/job.yaml')) if d]; kinds = [d['kind'] for d in docs]; assert 'Job' in kinds and 'CronJob' not in kinds, kinds"

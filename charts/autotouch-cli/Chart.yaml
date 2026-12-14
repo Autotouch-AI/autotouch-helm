@@ -1,0 +1,35 @@
+apiVersion: v2
+name: autotouch-cli
+description: Official Helm chart for running the Autotouch AI CLI in Kubernetes as a CronJob or Job for automated B2B outbound syncs, lead and company queries, and API health checks.
+type: application
+version: 0.1.0
+appVersion: "0.2.137"
+home: https://www.autotouch.ai
+icon: https://www.autotouch.ai/icon-512x512.png
+sources:
+  - https://github.com/Autotouch-AI/autotouch-helm
+  - https://github.com/Autotouch-AI/autotouch-docker
+maintainers:
+  - name: Autotouch AI
+    email: support@autotouch.ai
+    url: https://www.autotouch.ai
+keywords:
+  - autotouch
+  - sales
+  - outbound
+  - b2b
+  - crm
+  - cli
+annotations:
+  artifacthub.io/license: MIT
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/links: |
+    - name: CLI Documentation
+      url: https://www.autotouch.ai/docs/api/cli
+    - name: API Quickstart
+      url: https://www.autotouch.ai/docs/api/quickstart
+    - name: Autotouch AI
+      url: https://www.autotouch.ai
+  artifacthub.io/images: |
+    - name: autotouch-cli
+      image: nicoloat/autotouch-cli:latest

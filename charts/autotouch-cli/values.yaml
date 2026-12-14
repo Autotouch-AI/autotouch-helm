@@ -1,0 +1,91 @@
+# Workload mode: "cronjob" (scheduled recurring runs) or "job" (single one-off run)
+mode: cronjob
+
+image:
+  repository: nicoloat/autotouch-cli
+  pullPolicy: IfNotPresent
+  # Overrides the image tag. Defaults to "latest" (multi-arch linux/amd64 and linux/arm64).
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+cli:
+  # Arguments passed to the container entrypoint (`autotouch`).
+  # Example: ["leads", "query", "--limit", "50", "--output", "json"]
+  args:
+    - auth
+    - check
+    - --output
+    - json
+  # Base Autotouch API origin URL.
+  apiUrl: "https://app.autotouch.ai"
+  # Additional environment variables to inject into the container.
+  extraEnv: []
+
+auth:
+  # Name of an existing Kubernetes Secret containing your Autotouch Developer API Key.
+  # Recommended for production deployments (e.g. managed by External Secrets or Sealed Secrets).
+  existingSecret: ""
+  # Key inside the Kubernetes Secret that stores the API key (stk_...).
+  secretKey: "AUTOTOUCH_API_KEY"
+  # Inline API key used to create a chart-managed Secret when existingSecret is empty.
+  # Leave empty in values files checked into source control; pass via --set or use existingSecret.
+  apiKey: ""
+
+cronjob:
+  # Standard 5-field cron schedule (default: hourly).
+  schedule: "0 * * * *"
+  # Optional IANA time zone (Kubernetes 1.27+), e.g. "America/New_York".
+  timeZone: ""
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: null
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+
+job:
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 3600
+  restartPolicy: OnFailure
+
+serviceAccount:
+  create: true
+  automount: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+extraVolumes: []
+extraVolumeMounts: []

@@ -1,0 +1,34 @@
+Autotouch AI CLI ({{ .Chart.Name }} {{ .Chart.Version }}) has been deployed.
+
+Release:   {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+Mode:      {{ .Values.mode | default "cronjob" }}
+Image:     {{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}
+Command:   autotouch {{ join " " .Values.cli.args }}
+
+{{- if eq (.Values.mode | default "cronjob") "cronjob" }}
+Schedule:  {{ .Values.cronjob.schedule }}
+
+Trigger an immediate run from this CronJob:
+  kubectl create job --namespace {{ .Release.Namespace }} --from=cronjob/{{ include "autotouch-cli.fullname" . }} {{ include "autotouch-cli.fullname" . }}-manual-$(date +%s)
+
+Inspect recent job runs and logs:
+  kubectl get jobs --namespace {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+  kubectl logs --namespace {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }} --tail=100
+{{- else }}
+Inspect job status and logs:
+  kubectl get job --namespace {{ .Release.Namespace }} {{ include "autotouch-cli.fullname" . }}
+  kubectl logs --namespace {{ .Release.Namespace }} job/{{ include "autotouch-cli.fullname" . }}
+{{- end }}
+
+{{- if not (include "autotouch-cli.hasSecret" .) }}
+
+WARNING: No Autotouch API key is configured.
+Authenticated CLI commands require a Developer API Key (stk_...).
+Create a Kubernetes Secret and reference it with --set auth.existingSecret=<secret-name>:
+  kubectl create secret generic autotouch-api-key \
+    --namespace {{ .Release.Namespace }} \
+    --from-literal={{ .Values.auth.secretKey | default "AUTOTOUCH_API_KEY" }}="<your-api-key>"
+{{- end }}
+
+Documentation: https://www.autotouch.ai/docs/api/cli

@@ -1,6 +1,5 @@
 # Artifact Hub repository metadata file
-# Populate repositoryID after registering the Helm repository on https://artifacthub.io
-repositoryID: ""
+repositoryID: 6427e728-086b-453b-abff-d44739766294
 owners:
   - name: Autotouch AI
     email: support@autotouch.ai
